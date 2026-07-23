@@ -1,0 +1,38 @@
+id: local-model-sentiment
+name: Local Model Sentiment
+description: Classifies sentiment with a local model and structured output
+version: 0.1.0
+status: draft
+triggers:
+  - triggerType: manual
+inputSchema:
+  text: string
+outputSchema:
+  sentiment: string
+entryPoint: src/main.ts
+runtime: typescript
+dependencies:
+  - zod
+capabilities:
+  - local_model_invoke
+  - emit_progress
+permissions:
+  filesystem: []
+  network: []
+  services: []
+secrets: []
+localModels:
+  - capability: text
+    minContext: 2048
+    structuredOutput: true
+approvals: []
+policies:
+  retry: 0
+  timeoutSeconds: 60
+  concurrency: 1
+  missedRun: skip
+storage:
+  persistentPaths: []
+platforms:
+  - linux
+  - macos

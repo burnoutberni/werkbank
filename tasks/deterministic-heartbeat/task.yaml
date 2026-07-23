@@ -1,0 +1,40 @@
+id: deterministic-heartbeat
+name: Deterministic Heartbeat
+description: Writes deterministic heartbeat rows on a schedule
+version: 0.1.0
+status: active
+triggers:
+  - triggerType: time
+    missedRunPolicy: run_once
+    time:
+      type: interval
+      everyMinutes: 60
+      startIso: "2026-01-01T00:00:00.000Z"
+inputSchema: {}
+outputSchema:
+  heartbeat: string
+entryPoint: src/main.py
+runtime: python
+dependencies:
+  - python-dateutil
+capabilities:
+  - emit_progress
+permissions:
+  filesystem:
+    - ./state
+  network: []
+  services: []
+secrets: []
+localModels: []
+approvals: []
+policies:
+  retry: 1
+  timeoutSeconds: 120
+  concurrency: 1
+  missedRun: run_once
+storage:
+  persistentPaths:
+    - state
+platforms:
+  - linux
+  - macos
