@@ -1,0 +1,36 @@
+id: file-output-report
+name: File Output Report
+description: Produces reviewable markdown output files
+version: 0.1.0
+status: draft
+triggers:
+  - triggerType: manual
+inputSchema: {}
+outputSchema:
+  file: string
+entryPoint: src/main.ts
+runtime: typescript
+dependencies: []
+capabilities:
+  - file_output
+  - emit_progress
+permissions:
+  filesystem:
+    - ./outputs
+  network: []
+  services: []
+secrets: []
+localModels: []
+approvals:
+  - approve_publish
+policies:
+  retry: 0
+  timeoutSeconds: 90
+  concurrency: 1
+  missedRun: skip
+storage:
+  persistentPaths:
+    - state
+platforms:
+  - linux
+  - macos
