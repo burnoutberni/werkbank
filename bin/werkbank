@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ENV_FILE="$ROOT/.env"
+
+if [ -f "$ENV_FILE" ]; then
+  set -a
+  # shellcheck disable=SC1090
+  . "$ENV_FILE"
+  set +a
+fi
+
+OPEN_WEBUI_PORT="${OPEN_WEBUI_PORT:-3000}"
+WERKBANK_PORT="${WERKBANK_PORT:-8765}"
+OLLAMA_MODEL="${OLLAMA_MODEL:-qwen3.5:9b}"
+
+compose() {
+  if [ -f "$ENV_FILE" ]; then
+    docker compose --env-file "$ENV_FILE" -f "$ROOT/compose.yaml" "$@"
+  else
+    docker compose -f "$ROOT/compose.yaml" "$@"
+  fi
+}
+
+need_docker() {
+  command -v docker >/dev/null 2>&1 || { printf 'Docker is not installed or not on PATH.\n' >&2; exit 1; }
+  docker info >/dev/null 2>&1 || { printf 'Docker is not running.\n' >&2; exit 1; }
+}
+
+need_ollama() {
+  command -v ollama >/dev/null 2>&1 || { printf 'Ollama is not installed. Install from https://ollama.com/download.\n' >&2; exit 1; }
+}
+
+ollama_running() {
+  curl -fsS http://localhost:11434/api/tags >/dev/null 2>&1
+}
+
+start_ollama() {
+  if ! ollama_running; then
+    printf 'Starting native Ollama...\n'
+    nohup ollama serve >/tmp/werkbank-ollama.log 2>&1 &
+  fi
+  for _ in $(seq 1 60); do
+    if ollama_running; then return 0; fi
+    sleep 1
+  done
+  printf 'Timed out waiting for Ollama at http://localhost:11434.\n' >&2
+  exit 1
+}
+
+pull_model() {
+  if ! ollama list | awk '{print $1}' | grep -Fx "$OLLAMA_MODEL" >/dev/null 2>&1; then
+    printf 'Pulling Ollama model %s...\n' "$OLLAMA_MODEL"
+    ollama pull "$OLLAMA_MODEL"
+  fi
+}
+
+check_secret_file() {
+  local path="$1"
+  if [ ! -f "$path" ]; then
+    printf 'Missing required secret file: %s\n' "$path" >&2
+    return 1
+  fi
+  local mode
+  mode="$(stat -f '%Lp' "$path")"
+  if [ "$mode" != "600" ]; then
+    printf 'Unsafe permissions on %s: %s (expected 600)\n' "$path" "$mode" >&2
+    return 1
+  fi
+}
+
+check_secrets() {
+  check_secret_file "$ROOT/secrets/caldav_private_username"
+  check_secret_file "$ROOT/secrets/caldav_private_password"
+}
+
+wait_http() {
+  local url="$1"
+  for _ in $(seq 1 60); do
+    if curl -fsS "$url" >/dev/null 2>&1; then return 0; fi
+    sleep 1
+  done
+  printf 'Timed out waiting for %s\n' "$url" >&2
+  return 1
+}
+
+doctor() {
+  need_docker
+  need_ollama
+  check_secrets
+  [ -f "$ROOT/config/calendars.yaml" ] || { printf 'Missing config/calendars.yaml. Copy config/calendars.example.yaml first.\n' >&2; exit 1; }
+  printf 'Werkbank doctor passed.\n'
+}
+
+case "${1:-}" in
+  up)
+    need_docker
+    need_ollama
+    start_ollama
+    pull_model
+    check_secrets
+    compose up -d --build
+    wait_http "http://localhost:$WERKBANK_PORT/health"
+    wait_http "http://localhost:$OPEN_WEBUI_PORT/health"
+    printf 'Open WebUI: http://localhost:%s\n' "$OPEN_WEBUI_PORT"
+    printf 'Werkbank MCP endpoint: http://localhost:%s/mcp\n' "$WERKBANK_PORT"
+    ;;
+  down)
+    need_docker
+    compose down
+    ;;
+  status)
+    need_docker
+    compose ps
+    ;;
+  logs)
+    need_docker
+    compose logs -f --tail=200
+    ;;
+  doctor)
+    doctor
+    ;;
+  *)
+    printf 'Usage: %s {up|down|status|logs|doctor}\n' "$0" >&2
+    exit 2
+    ;;
+esac

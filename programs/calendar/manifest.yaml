@@ -1,0 +1,23 @@
+name: calendar
+version: 1
+status: enabled
+description: CalDAV calendar tools for listing calendars, previewing events, and creating confirmed events.
+risk: external_write
+confirmation: always
+timeout_seconds: 30
+working_directory: implementation
+permissions:
+  network:
+    - caldav
+  secrets:
+    - caldav_private
+arguments:
+  list_calendars:
+    type: object
+    required: false
+  preview_calendar_event:
+    type: object
+    required: true
+  create_calendar_event:
+    type: object
+    required: true
