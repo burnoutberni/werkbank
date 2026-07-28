@@ -1,0 +1,22 @@
+accounts:
+  private:
+    server_url: https://caldav.example.org/
+    secret: caldav_private
+
+calendars:
+  personal:
+    account: private
+    display_name: Personal
+    collection_url: /dav/calendars/bernhard/personal/
+  work:
+    account: private
+    display_name: Work
+    collection_url: /dav/calendars/bernhard/work/
+  wikimedia:
+    account: private
+    display_name: Wikimedia
+    collection_url: /dav/calendars/bernhard/wikimedia/
+  activism:
+    account: private
+    display_name: Activism
+    collection_url: /dav/calendars/bernhard/activism/

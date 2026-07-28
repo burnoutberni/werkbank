@@ -1,0 +1,12 @@
+.git
+.env
+secrets/*
+!secrets/README.md
+logs/*
+workspace/input/*
+workspace/output/*
+workspace/temporary/*
+.venv
+.pytest_cache
+__pycache__
+*.pyc

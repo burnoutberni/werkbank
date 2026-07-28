@@ -1,0 +1,8 @@
+mode: operational
+default_timezone: Europe/Vienna
+preview_token_ttl_seconds: 600
+audit_log: logs/audit.jsonl
+workspace:
+  input: workspace/input
+  output: workspace/output
+  temporary: workspace/temporary
